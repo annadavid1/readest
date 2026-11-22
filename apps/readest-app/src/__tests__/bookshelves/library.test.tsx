@@ -1219,6 +1219,47 @@ describe('library bookshelf integration', () => {
         .every((b) => b.getAttribute('aria-pressed') === 'true'),
     ).toBe(true);
   });
+  it('selects only books matching the requested shelf and keeps individual deselection', async () => {
+    const shelf = bookshelfSchema.parse({
+      ...createBookshelf('Book 1 shelf', '00000000-0000-4000-8000-000000000001'),
+      filters: {
+        type: 'group',
+        match: 'all',
+        children: [
+          { type: 'rule', field: 'title', kind: 'text', operator: 'contains', value: 'Book 1' },
+        ],
+      },
+    });
+    configure([...defaultBookshelves(DEFAULT_SYSTEM_SETTINGS), shelf]);
+    const selectAllRequest = { id: 1, scope: { type: 'shelf' as const, shelfId: shelf.id } };
+    const { rerender } = render(
+      <Bookshelf {...props} isSelectAll selectAllRequest={selectAllRequest} />,
+    );
+    const expectedHashes = books.filter((book) => book.title.includes('Book 1')).map((b) => b.hash);
+    await waitFor(() =>
+      expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(expectedHashes)),
+    );
+
+    const bookButton = screen
+      .getByTestId(shelf.id)
+      .querySelector('button[aria-pressed="true"]') as HTMLButtonElement;
+    fireEvent.click(bookButton);
+    const deselectedHash = books.find((book) => book.title === bookButton.textContent)?.hash;
+    expect(deselectedHash).toBeDefined();
+    const remainingHashes = expectedHashes.filter((hash) => hash !== deselectedHash);
+    expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(remainingHashes));
+
+    rerender(<Bookshelf {...props} isSelectAll selectAllRequest={selectAllRequest} />);
+    expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(remainingHashes));
+  });
+  it('selects every visible library book when the library scope is requested', async () => {
+    render(
+      <Bookshelf {...props} isSelectAll selectAllRequest={{ id: 1, scope: { type: 'library' } }} />,
+    );
+    await waitFor(() =>
+      expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(books.map((b) => b.hash))),
+    );
+  });
   it('deletes the books after an earlier delete confirmation was cancelled', async () => {
     const handleBookDelete = vi.fn(async () => true);
     render(<Bookshelf {...props} handleBookDelete={handleBookDelete} />);

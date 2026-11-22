@@ -11,7 +11,7 @@ import { IoMdCloseCircle } from 'react-icons/io';
 import { useEnv } from '@/context/EnvContext';
 import { useThemeStore } from '@/store/themeStore';
 import { useTranslation } from '@/hooks/useTranslation';
-import type { LibrarySearchConfig, LibrarySearchTarget } from '@/types/book';
+import type { LibrarySearchConfig, LibrarySearchTarget, SelectAllScope } from '@/types/book';
 import { useLibraryStore } from '@/store/libraryStore';
 import { useTrafficLight } from '@/hooks/useTrafficLight';
 import { useResponsiveSize } from '@/hooks/useResponsiveSize';
@@ -43,7 +43,7 @@ interface LibraryHeaderProps {
   onOpenCatalogManager: () => void;
   onOpenFeeds: () => void;
   onToggleSelectMode: () => void;
-  onSelectAll: () => void;
+  onSelectAll: (scope?: SelectAllScope) => void;
   onDeselectAll: () => void;
   searchQuery: string;
   searchTarget: LibrarySearchTarget;
@@ -409,7 +409,10 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
             )}
           >
             <button
-              onClick={isSelectAll ? onDeselectAll : onSelectAll}
+              onClick={() => {
+                if (isSelectAll) onDeselectAll();
+                else onSelectAll({ type: 'library' });
+              }}
               className='btn btn-ghost text-base-content/85 h-8 min-h-8 w-[72px] p-0 sm:w-[80px]'
               aria-label={isSelectAll ? _('Deselect') : _('Select All')}
             >

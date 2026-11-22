@@ -626,6 +626,11 @@ export interface BookProgress {
 
 export type SearchMode = 'contains' | 'whole-words' | 'regex' | 'nearby-words';
 
+export type SelectAllScope =
+  | { type: 'library' }
+  | { type: 'shelf'; shelfId: string }
+  | { type: 'group'; groupId: string; shelfId?: string };
+
 export interface BookSearchConfig {
   scope: 'book' | 'section';
   mode: SearchMode;
