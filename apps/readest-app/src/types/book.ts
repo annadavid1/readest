@@ -628,6 +628,7 @@ export type SearchMode = 'contains' | 'whole-words' | 'regex' | 'nearby-words';
 
 export type SelectAllScope =
   | { type: 'library' }
+  | { type: 'current' }
   | { type: 'shelf'; shelfId: string }
   | { type: 'group'; groupId: string; shelfId?: string };
 

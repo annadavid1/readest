@@ -408,18 +408,41 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
               'w-max-[72px] w-min-[72px] sm:w-max-[80px] sm:w-min-[80px]',
             )}
           >
-            <button
-              onClick={() => {
-                if (isSelectAll) onDeselectAll();
-                else onSelectAll({ type: 'library' });
-              }}
-              className='btn btn-ghost text-base-content/85 h-8 min-h-8 w-[72px] p-0 sm:w-[80px]'
-              aria-label={isSelectAll ? _('Deselect') : _('Select All')}
-            >
-              <span className='font-sans text-base font-normal sm:text-sm whitespace-nowrap truncate'>
-                {isSelectAll ? _('Deselect') : _('Select All')}
-              </span>
-            </button>
+            {isSelectAll ? (
+              <button
+                onClick={onDeselectAll}
+                className='btn btn-ghost text-base-content/85 h-8 min-h-8 w-[72px] p-0 sm:w-[80px]'
+                aria-label={_('Deselect')}
+              >
+                <span className='font-sans text-base font-normal sm:text-sm whitespace-nowrap truncate'>
+                  {_('Deselect')}
+                </span>
+              </button>
+            ) : (
+              <Dropdown
+                label={_('Select All')}
+                className='exclude-title-bar-mousedown dropdown-bottom dropdown-end'
+                buttonClassName='btn btn-ghost text-base-content/85 h-8 min-h-8 w-[72px] p-0 sm:w-[80px]'
+                toggleButton={
+                  <span className='font-sans text-base font-normal sm:text-sm whitespace-nowrap truncate'>
+                    {_('Select All')}
+                  </span>
+                }
+              >
+                <ul className='menu dropdown-content bg-base-100 rounded-box z-[1] w-max p-2 shadow'>
+                  <li>
+                    <button onClick={() => onSelectAll({ type: 'library' })}>
+                      {_('All books in library')}
+                    </button>
+                  </li>
+                  <li>
+                    <button onClick={() => onSelectAll({ type: 'current' })}>
+                      {_('All books in this shelf/group')}
+                    </button>
+                  </li>
+                </ul>
+              </Dropdown>
+            )}
             {/* Mounted without buttons so the header still drags the window (#6917). */}
             {appService?.hasWindowBar && (
               <WindowButtons

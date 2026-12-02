@@ -833,6 +833,8 @@ const Bookshelf: React.FC<BookshelfProps> = ({
           let books: Book[];
 
           if (scope.type === 'library') {
+            books = visibleBooks;
+          } else if (scope.type === 'current') {
             books = currentShelfBooks;
           } else if (scope.type === 'shelf') {
             books = results.find((result) => result.definition.id === scope.shelfId)?.books ?? [];
@@ -881,6 +883,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
     isSelectNone,
     selectAllRequest,
     currentShelfBooks,
+    visibleBooks,
     results,
     definitions,
     activeShelfId,
