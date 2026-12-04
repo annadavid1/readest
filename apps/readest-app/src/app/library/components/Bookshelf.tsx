@@ -13,6 +13,7 @@ import {
   type LibrarySearchConfig,
   ReadingStatus,
   type SelectAllScope,
+  type SelectTargets,
 } from '@/types/book';
 import { LibraryGroupByType, LibrarySortByType, LibraryViewModeType } from '@/types/settings';
 import { useEnv } from '@/context/EnvContext';
@@ -70,7 +71,7 @@ import {
 } from '@/services/bookshelves/ordering';
 import { presentBookshelf } from '@/services/bookshelves/presentation';
 import type { BookshelfDefinition } from '@/types/bookshelf';
-import { resolveBookshelfLayout } from '@/services/bookshelves/definitions';
+import { bookshelfName, resolveBookshelfLayout } from '@/services/bookshelves/definitions';
 import BookshelfStream, { type ShelfSection } from './BookshelfStream';
 import { eventDispatcher } from '@/utils/event';
 import { getLocalBookFilename } from '@/utils/book';
@@ -247,7 +248,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   const autofocusRef = useAutoFocus<HTMLDivElement>();
   useSpatialNavigation(autofocusRef);
 
-  const { setCurrentBookshelf, setLibrary, updateBooks } = useLibraryStore();
+  const { setCurrentBookshelf, setSelectTargets, setLibrary, updateBooks } = useLibraryStore();
   const { setSelectedBooks, getSelectedBooks, toggleSelectedBook } = useLibraryStore();
   // The raw Set from the store: its identity only changes when the selection
   // does, so memos keyed on it stay stable across unrelated re-renders
@@ -484,6 +485,30 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   useEffect(() => {
     setCurrentBookshelf(currentShelfBooks);
   }, [currentShelfBooks, setCurrentBookshelf]);
+
+  // Search results and shelf-less group links are rendered under a stand-in
+  // Default shelf, so they name no shelf or group that could be selected.
+  const selectTargets = useMemo<SelectTargets>(() => {
+    const shown = queryTerm || unscopedGroup ? [] : sections;
+    return {
+      shelves: shown.map(({ definition }) => ({
+        id: definition.id,
+        name: definition.name || _(bookshelfName(definition)),
+      })),
+      groups: shown.flatMap(({ definition, items }) =>
+        items
+          .filter((item): item is BooksGroup => 'books' in item)
+          .map((group) => ({
+            id: group.id,
+            shelfId: definition.id,
+            name: group.localized ? _(group.displayName) : group.displayName,
+          })),
+      ),
+    };
+  }, [sections, queryTerm, unscopedGroup, _]);
+  useEffect(() => {
+    setSelectTargets(selectTargets);
+  }, [selectTargets, setSelectTargets]);
 
   const toggleSelection = useCallback(
     (id: string, group?: BooksGroup) => {
@@ -834,13 +859,11 @@ const Bookshelf: React.FC<BookshelfProps> = ({
           let books: Book[];
 
           if (scope.type === 'library') {
-            books = visibleBooks;
+            books = currentShelfBooks;
           } else if (scope.type === 'facet') {
             books = visibleBooks.filter((book) =>
               getSelectFacetValues(book, scope.facet).includes(scope.value),
             );
-          } else if (scope.type === 'current') {
-            books = currentShelfBooks;
           } else if (scope.type === 'shelf') {
             books = results.find((result) => result.definition.id === scope.shelfId)?.books ?? [];
           } else {

@@ -628,10 +628,15 @@ export type SearchMode = 'contains' | 'whole-words' | 'regex' | 'nearby-words';
 
 export type SelectFacet = 'tag' | 'status' | 'format' | 'author';
 
+/** The shelves and groups in view that the "Select All" menu can offer. */
+export interface SelectTargets {
+  shelves: { id: string; name: string }[];
+  groups: { id: string; shelfId: string; name: string }[];
+}
+
 export type SelectAllScope =
   | { type: 'facet'; facet: SelectFacet; value: string }
   | { type: 'library' }
-  | { type: 'current' }
   | { type: 'shelf'; shelfId: string }
   | { type: 'group'; groupId: string; shelfId?: string };
 
