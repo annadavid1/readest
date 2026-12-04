@@ -40,7 +40,6 @@ const Header = ({ target = 'books' }: { target?: LibrarySearchTarget }) => {
   return (
     <LibraryHeader
       isSelectMode={false}
-      isSelectAll={false}
       onPullLibrary={noop}
       onImportBooksFromFiles={noop}
       onOpenCatalogManager={noop}

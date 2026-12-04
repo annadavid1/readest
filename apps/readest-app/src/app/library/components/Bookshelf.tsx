@@ -34,6 +34,7 @@ import {
   ensureLibraryGroupByType,
   expandBookshelfSelection,
   getCommonGroupName,
+  getSelectFacetValues,
   findSelectedManualGroup,
   resolveCurrentShelfBooks,
   selectAbsOfflineBooks,
@@ -834,6 +835,10 @@ const Bookshelf: React.FC<BookshelfProps> = ({
 
           if (scope.type === 'library') {
             books = visibleBooks;
+          } else if (scope.type === 'facet') {
+            books = visibleBooks.filter((book) =>
+              getSelectFacetValues(book, scope.facet).includes(scope.value),
+            );
           } else if (scope.type === 'current') {
             books = currentShelfBooks;
           } else if (scope.type === 'shelf') {

@@ -2004,7 +2004,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
       >
         <LibraryHeader
           isSelectMode={isSelectMode}
-          isSelectAll={isSelectAll}
           onPullLibrary={pullLibrary}
           onImportBooksFromFiles={handleImportBooksFromFiles}
           onImportPastedText={() => setShowImportPastedText(true)}

@@ -1260,6 +1260,20 @@ describe('library bookshelf integration', () => {
       expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(books.map((b) => b.hash))),
     );
   });
+  it('selects only the books carrying the requested tag', async () => {
+    const tagged = books.map((b, i) => (i < 3 ? { ...b, tags: ['sci-fi'] } : b));
+    render(
+      <Bookshelf
+        {...props}
+        libraryBooks={tagged}
+        isSelectAll
+        selectAllRequest={{ id: 1, scope: { type: 'facet', facet: 'tag', value: 'sci-fi' } }}
+      />,
+    );
+    await waitFor(() =>
+      expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(['0', '1', '2'])),
+    );
+  });
   it('deletes the books after an earlier delete confirmation was cancelled', async () => {
     const handleBookDelete = vi.fn(async () => true);
     render(<Bookshelf {...props} handleBookDelete={handleBookDelete} />);

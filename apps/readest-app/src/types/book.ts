@@ -626,7 +626,10 @@ export interface BookProgress {
 
 export type SearchMode = 'contains' | 'whole-words' | 'regex' | 'nearby-words';
 
+export type SelectFacet = 'tag' | 'status' | 'format' | 'author';
+
 export type SelectAllScope =
+  | { type: 'facet'; facet: SelectFacet; value: string }
   | { type: 'library' }
   | { type: 'current' }
   | { type: 'shelf'; shelfId: string }
