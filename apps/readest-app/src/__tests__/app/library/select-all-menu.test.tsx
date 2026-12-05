@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SelectAllMenu from '@/app/library/components/SelectAllMenu';
 import { useLibraryStore } from '@/store/libraryStore';
-import type { Book } from '@/types/book';
 
 vi.mock('@/hooks/useTranslation', () => ({
   useTranslation: () => (key: string) => key,
@@ -18,16 +17,6 @@ vi.mock('@/context/EnvContext', () => ({
   useEnv: () => ({ appService: null }),
 }));
 
-const book = (hash: string, extra: Partial<Book>): Book => ({
-  hash,
-  title: hash,
-  author: 'Writer',
-  format: 'EPUB',
-  createdAt: 1,
-  updatedAt: 1,
-  ...extra,
-});
-
 describe('SelectAllMenu', () => {
   beforeEach(() => {
     useLibraryStore.setState({
@@ -35,29 +24,11 @@ describe('SelectAllMenu', () => {
         shelves: [{ id: 'default', name: 'Main shelf' }],
         groups: [{ id: 'g1', shelfId: 'default', name: 'Dune' }],
       },
-      library: [
-        book('a', { tags: ['sci-fi'] }),
-        book('b', { format: 'PDF', readingStatus: 'finished' }),
-        book('c', { tags: ['gone'], deletedAt: 1 }),
-      ],
     });
   });
   afterEach(cleanup);
 
   it.each([
-    ['sci-fi', 'tag', 'sci-fi'],
-    ['Finished', 'status', 'finished'],
-    ['PDF', 'format', 'PDF'],
-    ['Writer', 'author', 'Writer'],
-  ])('requests the books matching %s', (label, facet, value) => {
-    const onSelectAll = vi.fn();
-    render(<SelectAllMenu onSelectAll={onSelectAll} onDeselectAll={vi.fn()} />);
-    fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(`^${label}`) }));
-    expect(onSelectAll).toHaveBeenCalledWith({ type: 'facet', facet, value });
-  });
-
-  it.each([
-    ['All books in view', { type: 'library' }],
     ['Main shelf', { type: 'shelf', shelfId: 'default' }],
     ['Dune', { type: 'group', groupId: 'g1', shelfId: 'default' }],
   ])('requests the scope for %s', (label, scope) => {
@@ -67,9 +38,9 @@ describe('SelectAllMenu', () => {
     expect(onSelectAll).toHaveBeenCalledWith(scope);
   });
 
-  it('does not offer values that only deleted books have', () => {
+  it('offers nothing but shelves, groups and deselect', () => {
     render(<SelectAllMenu onSelectAll={vi.fn()} onDeselectAll={vi.fn()} />);
-    expect(screen.queryByText('gone')).toBeNull();
+    expect(screen.queryByText(/All books|By tag|By reading status|By format|By author/)).toBeNull();
   });
 
   it('can deselect from the same menu', () => {

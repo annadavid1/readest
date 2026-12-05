@@ -1,4 +1,4 @@
-import { Book, BooksGroup, ReadingStatus, type SelectFacet } from '@/types/book';
+import { Book, BooksGroup, ReadingStatus } from '@/types/book';
 import {
   LibraryGroupByType,
   LibrarySecondarySortByType,
@@ -39,7 +39,7 @@ const VALID_GROUP_BY_TYPES: LibraryGroupByType[] = Object.values(LibraryGroupByT
  * Typed as a total `Record<ReadingStatus, string>` on purpose: a fifth reading
  * status can't be added without also giving it a label here.
  */
-export const READING_STATUS_LABELS: Record<ReadingStatus, string> = {
+const READING_STATUS_LABELS: Record<ReadingStatus, string> = {
   unread: _('Unread'),
   reading: _('Reading'),
   finished: _('Finished'),
@@ -735,19 +735,6 @@ export const parseAuthors = (authorString: string): string[] => {
   return authors;
 };
 
-// The one status bucket a book falls in; see the status grouping for why
-// `readingStatus` alone is not enough.
-const getBookStatus = (book: Book): ReadingStatus =>
-  isCurrentlyReadingBook(book) ? 'reading' : (book.readingStatus ?? 'unread');
-
-/** The values a book can be selected by from the "Select All" menu. */
-export const getSelectFacetValues = (book: Book, facet: SelectFacet): string[] => {
-  if (facet === 'tag') return getBookTags(book);
-  if (facet === 'status') return [getBookStatus(book)];
-  if (facet === 'format') return [book.format];
-  return parseAuthors(book.author);
-};
-
 /**
  * Create groups from books based on the groupBy setting.
  * Returns a mix of BooksGroup and ungrouped Book items.
@@ -792,7 +779,10 @@ export const createBookGroups = (
       // (#1010 asks for exactly that shelf), and 'unread' as the resting state
       // for a book with no status and no progress. Every book lands in exactly
       // one bucket and nothing is left ungrouped.
-      (book) => [getBookStatus(book)],
+      (book) =>
+        isCurrentlyReadingBook(book)
+          ? ['reading' satisfies ReadingStatus]
+          : [book.readingStatus ?? ('unread' satisfies ReadingStatus)],
       (status) => READING_STATUS_LABELS[status as ReadingStatus] ?? status,
     );
   }

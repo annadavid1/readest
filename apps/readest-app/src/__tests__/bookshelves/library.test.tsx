@@ -1260,20 +1260,6 @@ describe('library bookshelf integration', () => {
       expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(books.map((b) => b.hash))),
     );
   });
-  it('selects only the books carrying the requested tag', async () => {
-    const tagged = books.map((b, i) => (i < 3 ? { ...b, tags: ['sci-fi'] } : b));
-    render(
-      <Bookshelf
-        {...props}
-        libraryBooks={tagged}
-        isSelectAll
-        selectAllRequest={{ id: 1, scope: { type: 'facet', facet: 'tag', value: 'sci-fi' } }}
-      />,
-    );
-    await waitFor(() =>
-      expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(['0', '1', '2'])),
-    );
-  });
   it('selects only the books in view for the library scope', async () => {
     mocks.params = new URLSearchParams('q=Book 1');
     render(

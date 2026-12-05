@@ -35,7 +35,6 @@ import {
   ensureLibraryGroupByType,
   expandBookshelfSelection,
   getCommonGroupName,
-  getSelectFacetValues,
   findSelectedManualGroup,
   resolveCurrentShelfBooks,
   selectAbsOfflineBooks,
@@ -860,10 +859,6 @@ const Bookshelf: React.FC<BookshelfProps> = ({
 
           if (scope.type === 'library') {
             books = currentShelfBooks;
-          } else if (scope.type === 'facet') {
-            books = visibleBooks.filter((book) =>
-              getSelectFacetValues(book, scope.facet).includes(scope.value),
-            );
           } else if (scope.type === 'shelf') {
             books = results.find((result) => result.definition.id === scope.shelfId)?.books ?? [];
           } else {
@@ -911,7 +906,6 @@ const Bookshelf: React.FC<BookshelfProps> = ({
     isSelectNone,
     selectAllRequest,
     currentShelfBooks,
-    visibleBooks,
     results,
     definitions,
     activeShelfId,

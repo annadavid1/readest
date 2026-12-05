@@ -626,8 +626,6 @@ export interface BookProgress {
 
 export type SearchMode = 'contains' | 'whole-words' | 'regex' | 'nearby-words';
 
-export type SelectFacet = 'tag' | 'status' | 'format' | 'author';
-
 /** The shelves and groups in view that the "Select All" menu can offer. */
 export interface SelectTargets {
   shelves: { id: string; name: string }[];
@@ -635,7 +633,6 @@ export interface SelectTargets {
 }
 
 export type SelectAllScope =
-  | { type: 'facet'; facet: SelectFacet; value: string }
   | { type: 'library' }
   | { type: 'shelf'; shelfId: string }
   | { type: 'group'; groupId: string; shelfId?: string };

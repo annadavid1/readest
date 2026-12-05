@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import LibraryHeader from '@/app/library/components/LibraryHeader';
+import { DropdownProvider } from '@/context/DropdownContext';
 import { useLibraryStore } from '@/store/libraryStore';
 import type { Book } from '@/types/book';
 
@@ -52,6 +53,7 @@ const renderHeader = () => {
       onSearchQueryChange={vi.fn()}
       onSearchTargetChange={vi.fn()}
     />,
+    { wrapper: DropdownProvider },
   );
   return { onSelectAll, onDeselectAll };
 };
@@ -77,6 +79,6 @@ describe('LibraryHeader select all', () => {
   it('keeps the custom selection menu next to the button', () => {
     renderHeader();
     fireEvent.click(screen.getByRole('button', { name: 'Selection options' }));
-    expect(screen.getByRole('menuitem', { name: 'All books in view' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Deselect all' })).toBeTruthy();
   });
 });
