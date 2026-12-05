@@ -1961,6 +1961,9 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
   const handleDeselectAll = () => {
     setIsSelectNone(true);
     setIsSelectAll(false);
+    // `isSelectNone` may already be set from an earlier deselect, in which case
+    // the flags don't change and the bookshelf would not clear the selection.
+    useLibraryStore.getState().setSelectedBooks([]);
   };
 
   const handleShowDetailsBook = (book: Book) => {
