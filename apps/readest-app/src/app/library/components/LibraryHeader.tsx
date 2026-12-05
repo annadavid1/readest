@@ -30,10 +30,10 @@ import SettingsMenu from './SettingsMenu';
 import ImportMenu from './ImportMenu';
 import LibrarySearchOptionsMenu from './LibrarySearchOptionsMenu';
 import ViewMenu from './ViewMenu';
+import SelectAllMenu from './SelectAllMenu';
 
 interface LibraryHeaderProps {
   isSelectMode: boolean;
-  isSelectAll: boolean;
   onPullLibrary: () => void;
   onImportBooksFromFiles: () => void;
   onImportPastedText?: () => void;
@@ -56,7 +56,6 @@ interface LibraryHeaderProps {
 
 const LibraryHeader: React.FC<LibraryHeaderProps> = ({
   isSelectMode,
-  isSelectAll,
   onPullLibrary,
   onImportBooksFromFiles,
   onImportPastedText,
@@ -79,7 +78,11 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
   const _ = useTranslation();
   const { appService } = useEnv();
   const { systemUIVisible, statusBarHeight } = useThemeStore();
-  const { currentBookshelf } = useLibraryStore();
+  const { currentBookshelf, selectedBooks } = useLibraryStore();
+  // Derived from the selection itself, so unticking a book or picking a subset
+  // from the options menu brings "Select All" back.
+  const isAllSelected =
+    currentBookshelf.length > 0 && currentBookshelf.every((book) => selectedBooks.has(book.hash));
 
   const headerRef = useRef<HTMLDivElement>(null);
   const { isTrafficLightVisible } = useTrafficLight(headerRef);
@@ -402,24 +405,25 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
           )}
         </div>
         {isSelectMode ? (
-          <div
-            className={clsx(
-              'flex h-full items-center',
-              'w-max-[72px] w-min-[72px] sm:w-max-[80px] sm:w-min-[80px]',
-            )}
-          >
+          <div className='flex h-full items-center gap-1'>
             <button
-              onClick={() => {
-                if (isSelectAll) onDeselectAll();
-                else onSelectAll({ type: 'library' });
-              }}
+              type='button'
+              onClick={isAllSelected ? onDeselectAll : () => onSelectAll()}
               className='btn btn-ghost text-base-content/85 h-8 min-h-8 w-[72px] p-0 sm:w-[80px]'
-              aria-label={isSelectAll ? _('Deselect') : _('Select All')}
+              aria-label={isAllSelected ? _('Deselect') : _('Select All')}
             >
-              <span className='font-sans text-base font-normal sm:text-sm whitespace-nowrap truncate'>
-                {isSelectAll ? _('Deselect') : _('Select All')}
+              <span className='truncate whitespace-nowrap font-sans text-base font-normal sm:text-sm'>
+                {isAllSelected ? _('Deselect') : _('Select All')}
               </span>
             </button>
+            <Dropdown
+              label={_('Selection options')}
+              className='exclude-title-bar-mousedown dropdown-bottom dropdown-end'
+              buttonClassName='btn btn-ghost eink-bordered text-base-content/85 h-8 min-h-8 w-8 p-0'
+              toggleButton={<FaChevronDown role='none' className='h-3 w-3' />}
+            >
+              <SelectAllMenu onSelectAll={onSelectAll} onDeselectAll={onDeselectAll} />
+            </Dropdown>
             {/* Mounted without buttons so the header still drags the window (#6917). */}
             {appService?.hasWindowBar && (
               <WindowButtons

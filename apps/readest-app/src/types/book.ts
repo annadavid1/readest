@@ -626,6 +626,12 @@ export interface BookProgress {
 
 export type SearchMode = 'contains' | 'whole-words' | 'regex' | 'nearby-words';
 
+/** The shelves and groups in view that the "Select All" menu can offer. */
+export interface SelectTargets {
+  shelves: { id: string; name: string }[];
+  groups: { id: string; shelfId: string; name: string }[];
+}
+
 export type SelectAllScope =
   | { type: 'library' }
   | { type: 'shelf'; shelfId: string }

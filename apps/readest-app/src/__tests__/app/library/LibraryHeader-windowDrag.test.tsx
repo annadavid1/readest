@@ -24,7 +24,7 @@ vi.mock('@/store/themeStore', () => ({
 }));
 
 vi.mock('@/store/libraryStore', () => ({
-  useLibraryStore: () => ({ currentBookshelf: [] }),
+  useLibraryStore: () => ({ currentBookshelf: [], selectedBooks: new Set() }),
 }));
 
 // macOS: native traffic lights, so WindowButtons shows no buttons of its own.
@@ -59,7 +59,6 @@ const renderHeader = (isSelectMode: boolean, onToggleSelectMode = vi.fn()) =>
   render(
     <LibraryHeader
       isSelectMode={isSelectMode}
-      isSelectAll={false}
       onPullLibrary={vi.fn()}
       onImportBooksFromFiles={vi.fn()}
       onOpenCatalogManager={vi.fn()}
@@ -117,7 +116,6 @@ describe('LibraryHeader window drag (#6917)', () => {
     rerender(
       <LibraryHeader
         isSelectMode
-        isSelectAll={false}
         onPullLibrary={vi.fn()}
         onImportBooksFromFiles={vi.fn()}
         onOpenCatalogManager={vi.fn()}
