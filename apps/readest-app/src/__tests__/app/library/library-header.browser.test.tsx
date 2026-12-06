@@ -59,7 +59,6 @@ const renderHeader = (
         <div className='relative w-full'>
           <LibraryHeader
             isSelectMode={false}
-            isSelectAll={false}
             searchQuery={query}
             searchTarget={searchTarget}
             searchConfig={DEFAULT_BOOK_SEARCH_CONFIG}

@@ -1260,6 +1260,42 @@ describe('library bookshelf integration', () => {
       expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(books.map((b) => b.hash))),
     );
   });
+  it('selects only the books in view for the library scope', async () => {
+    mocks.params = new URLSearchParams('q=Book 1');
+    render(
+      <Bookshelf {...props} isSelectAll selectAllRequest={{ id: 1, scope: { type: 'library' } }} />,
+    );
+    const inView = books.filter((book) => book.title.includes('Book 1')).map((book) => book.hash);
+    await waitFor(() => expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(inView)));
+  });
+  it('offers the displayed shelves and groups as select targets and selects a group', async () => {
+    configure(defaultBookshelves(DEFAULT_SYSTEM_SETTINGS));
+    useSettingsStore.setState({
+      settings: { ...useSettingsStore.getState().settings, libraryGroupBy: 'series' },
+    });
+    const inSeries = books.map((b, i) => (i < 3 ? { ...b, metadata: { series: 'Dune' } } : b));
+    const seriesProps = { ...props, libraryBooks: inSeries as Book[] };
+    const { rerender } = render(<Bookshelf {...seriesProps} />);
+    await waitFor(() =>
+      expect(useLibraryStore.getState().selectTargets.groups.map((g) => g.name)).toContain('Dune'),
+    );
+    const { shelves, groups } = useLibraryStore.getState().selectTargets;
+    expect(shelves.map((s) => s.id)).toContain('default');
+    const group = groups.find((g) => g.name === 'Dune')!;
+    rerender(
+      <Bookshelf
+        {...seriesProps}
+        isSelectAll
+        selectAllRequest={{
+          id: 1,
+          scope: { type: 'group', groupId: group.id, shelfId: group.shelfId },
+        }}
+      />,
+    );
+    await waitFor(() =>
+      expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(['0', '1', '2'])),
+    );
+  });
   it('deletes the books after an earlier delete confirmation was cancelled', async () => {
     const handleBookDelete = vi.fn(async () => true);
     render(<Bookshelf {...props} handleBookDelete={handleBookDelete} />);

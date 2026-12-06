@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Book, BookGroupType, ReadingStatus } from '@/types/book';
+import { Book, BookGroupType, ReadingStatus, SelectTargets } from '@/types/book';
 import { EnvConfigType, isTauriAppPlatform } from '@/services/environment';
 import { BOOK_UNGROUPED_NAME } from '@/services/constants';
 import { md5Fingerprint } from '@/utils/md5';
@@ -14,6 +14,7 @@ interface LibraryState {
   checkLastOpenBooks: boolean;
   checkPendingLaunchLink: boolean;
   currentBookshelf: Book[];
+  selectTargets: SelectTargets;
   selectedBooks: Set<string>; // hashes for books, ids for groups
   groups: Record<string, string>;
   hashIndex: Map<string, number>; // hash -> array index for O(1) lookup
@@ -47,6 +48,7 @@ interface LibraryState {
     options?: { skipSave?: boolean },
   ) => Promise<void>;
   setCurrentBookshelf: (bookshelf: Book[]) => void;
+  setSelectTargets: (targets: SelectTargets) => void;
   refreshGroups: () => void;
   rebuildHashIndex: () => void;
   addGroup: (name: string) => BookGroupType;
@@ -71,6 +73,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   isSyncing: false,
   syncProgress: 0,
   currentBookshelf: [],
+  selectTargets: { shelves: [], groups: [] },
   selectedBooks: new Set(),
   groups: {},
   hashIndex: new Map(),
@@ -91,6 +94,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     const idx = hashIndex.get(hash);
     return idx !== undefined ? library[idx] : undefined;
   },
+
+  setSelectTargets: (selectTargets) => set({ selectTargets }),
 
   setCurrentBookshelf: (bookshelf: Book[]) => {
     set({ currentBookshelf: bookshelf });

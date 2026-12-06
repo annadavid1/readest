@@ -21,7 +21,9 @@ vi.mock('@/hooks/useTranslation', () => ({
 vi.mock('@/store/themeStore', () => ({
   useThemeStore: () => ({ safeAreaInsets: { top: 0, right: 0, bottom: 0, left: 0 } }),
 }));
-vi.mock('@/store/libraryStore', () => ({ useLibraryStore: () => ({ currentBookshelf: [] }) }));
+vi.mock('@/store/libraryStore', () => ({
+  useLibraryStore: () => ({ currentBookshelf: [], selectedBooks: new Set() }),
+}));
 vi.mock('@/hooks/useTrafficLight', () => ({
   useTrafficLight: () => ({ isTrafficLightVisible: false }),
 }));
@@ -40,7 +42,6 @@ const Header = ({ target = 'books' }: { target?: LibrarySearchTarget }) => {
   return (
     <LibraryHeader
       isSelectMode={false}
-      isSelectAll={false}
       onPullLibrary={noop}
       onImportBooksFromFiles={noop}
       onOpenCatalogManager={noop}
