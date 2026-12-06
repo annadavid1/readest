@@ -1219,6 +1219,83 @@ describe('library bookshelf integration', () => {
         .every((b) => b.getAttribute('aria-pressed') === 'true'),
     ).toBe(true);
   });
+  it('selects only books matching the requested shelf and keeps individual deselection', async () => {
+    const shelf = bookshelfSchema.parse({
+      ...createBookshelf('Book 1 shelf', '00000000-0000-4000-8000-000000000001'),
+      filters: {
+        type: 'group',
+        match: 'all',
+        children: [
+          { type: 'rule', field: 'title', kind: 'text', operator: 'contains', value: 'Book 1' },
+        ],
+      },
+    });
+    configure([...defaultBookshelves(DEFAULT_SYSTEM_SETTINGS), shelf]);
+    const selectAllRequest = { id: 1, scope: { type: 'shelf' as const, shelfId: shelf.id } };
+    const { rerender } = render(
+      <Bookshelf {...props} isSelectAll selectAllRequest={selectAllRequest} />,
+    );
+    const expectedHashes = books.filter((book) => book.title.includes('Book 1')).map((b) => b.hash);
+    await waitFor(() =>
+      expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(expectedHashes)),
+    );
+
+    const bookButton = screen
+      .getByTestId(shelf.id)
+      .querySelector('button[aria-pressed="true"]') as HTMLButtonElement;
+    fireEvent.click(bookButton);
+    const deselectedHash = books.find((book) => book.title === bookButton.textContent)?.hash;
+    expect(deselectedHash).toBeDefined();
+    const remainingHashes = expectedHashes.filter((hash) => hash !== deselectedHash);
+    expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(remainingHashes));
+
+    rerender(<Bookshelf {...props} isSelectAll selectAllRequest={selectAllRequest} />);
+    expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(remainingHashes));
+  });
+  it('selects every visible library book when the library scope is requested', async () => {
+    render(
+      <Bookshelf {...props} isSelectAll selectAllRequest={{ id: 1, scope: { type: 'library' } }} />,
+    );
+    await waitFor(() =>
+      expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(books.map((b) => b.hash))),
+    );
+  });
+  it('selects only the books in view for the library scope', async () => {
+    mocks.params = new URLSearchParams('q=Book 1');
+    render(
+      <Bookshelf {...props} isSelectAll selectAllRequest={{ id: 1, scope: { type: 'library' } }} />,
+    );
+    const inView = books.filter((book) => book.title.includes('Book 1')).map((book) => book.hash);
+    await waitFor(() => expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(inView)));
+  });
+  it('offers the displayed shelves and groups as select targets and selects a group', async () => {
+    configure(defaultBookshelves(DEFAULT_SYSTEM_SETTINGS));
+    useSettingsStore.setState({
+      settings: { ...useSettingsStore.getState().settings, libraryGroupBy: 'series' },
+    });
+    const inSeries = books.map((b, i) => (i < 3 ? { ...b, metadata: { series: 'Dune' } } : b));
+    const seriesProps = { ...props, libraryBooks: inSeries as Book[] };
+    const { rerender } = render(<Bookshelf {...seriesProps} />);
+    await waitFor(() =>
+      expect(useLibraryStore.getState().selectTargets.groups.map((g) => g.name)).toContain('Dune'),
+    );
+    const { shelves, groups } = useLibraryStore.getState().selectTargets;
+    expect(shelves.map((s) => s.id)).toContain('default');
+    const group = groups.find((g) => g.name === 'Dune')!;
+    rerender(
+      <Bookshelf
+        {...seriesProps}
+        isSelectAll
+        selectAllRequest={{
+          id: 1,
+          scope: { type: 'group', groupId: group.id, shelfId: group.shelfId },
+        }}
+      />,
+    );
+    await waitFor(() =>
+      expect(useLibraryStore.getState().selectedBooks).toEqual(new Set(['0', '1', '2'])),
+    );
+  });
   it('deletes the books after an earlier delete confirmation was cancelled', async () => {
     const handleBookDelete = vi.fn(async () => true);
     render(<Bookshelf {...props} handleBookDelete={handleBookDelete} />);

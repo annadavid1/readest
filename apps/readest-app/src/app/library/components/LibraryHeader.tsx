@@ -11,7 +11,7 @@ import { IoMdCloseCircle } from 'react-icons/io';
 import { useEnv } from '@/context/EnvContext';
 import { useThemeStore } from '@/store/themeStore';
 import { useTranslation } from '@/hooks/useTranslation';
-import type { LibrarySearchConfig, LibrarySearchTarget } from '@/types/book';
+import type { LibrarySearchConfig, LibrarySearchTarget, SelectAllScope } from '@/types/book';
 import { useLibraryStore } from '@/store/libraryStore';
 import { useTrafficLight } from '@/hooks/useTrafficLight';
 import { useResponsiveSize } from '@/hooks/useResponsiveSize';
@@ -30,10 +30,10 @@ import SettingsMenu from './SettingsMenu';
 import ImportMenu from './ImportMenu';
 import LibrarySearchOptionsMenu from './LibrarySearchOptionsMenu';
 import ViewMenu from './ViewMenu';
+import SelectAllMenu from './SelectAllMenu';
 
 interface LibraryHeaderProps {
   isSelectMode: boolean;
-  isSelectAll: boolean;
   onPullLibrary: () => void;
   onImportBooksFromFiles: () => void;
   onImportPastedText?: () => void;
@@ -43,7 +43,7 @@ interface LibraryHeaderProps {
   onOpenCatalogManager: () => void;
   onOpenFeeds: () => void;
   onToggleSelectMode: () => void;
-  onSelectAll: () => void;
+  onSelectAll: (scope?: SelectAllScope) => void;
   onDeselectAll: () => void;
   searchQuery: string;
   searchTarget: LibrarySearchTarget;
@@ -56,7 +56,6 @@ interface LibraryHeaderProps {
 
 const LibraryHeader: React.FC<LibraryHeaderProps> = ({
   isSelectMode,
-  isSelectAll,
   onPullLibrary,
   onImportBooksFromFiles,
   onImportPastedText,
@@ -79,7 +78,9 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
   const _ = useTranslation();
   const { appService } = useEnv();
   const { systemUIVisible, statusBarHeight } = useThemeStore();
-  const { currentBookshelf } = useLibraryStore();
+  const { currentBookshelf, selectedBooks } = useLibraryStore();
+  // Any selection, from a tick, a shelf or a group, turns the button into Deselect.
+  const hasSelection = selectedBooks.size > 0;
 
   const headerRef = useRef<HTMLDivElement>(null);
   const { isTrafficLightVisible } = useTrafficLight(headerRef);
@@ -402,21 +403,25 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
           )}
         </div>
         {isSelectMode ? (
-          <div
-            className={clsx(
-              'flex h-full items-center',
-              'w-max-[72px] w-min-[72px] sm:w-max-[80px] sm:w-min-[80px]',
-            )}
-          >
+          <div className='flex h-full items-center gap-1'>
             <button
-              onClick={isSelectAll ? onDeselectAll : onSelectAll}
+              type='button'
+              onClick={hasSelection ? onDeselectAll : () => onSelectAll()}
               className='btn btn-ghost text-base-content/85 h-8 min-h-8 w-[72px] p-0 sm:w-[80px]'
-              aria-label={isSelectAll ? _('Deselect') : _('Select All')}
+              aria-label={hasSelection ? _('Deselect') : _('Select All')}
             >
-              <span className='font-sans text-base font-normal sm:text-sm whitespace-nowrap truncate'>
-                {isSelectAll ? _('Deselect') : _('Select All')}
+              <span className='truncate whitespace-nowrap font-sans text-base font-normal sm:text-sm'>
+                {hasSelection ? _('Deselect') : _('Select All')}
               </span>
             </button>
+            <Dropdown
+              label={_('Selection options')}
+              className='exclude-title-bar-mousedown dropdown-bottom dropdown-end'
+              buttonClassName='btn btn-ghost eink-bordered text-base-content/85 h-8 min-h-8 w-8 p-0'
+              toggleButton={<FaChevronDown role='none' className='h-3 w-3' />}
+            >
+              <SelectAllMenu onSelectAll={onSelectAll} onDeselectAll={onDeselectAll} />
+            </Dropdown>
             {/* Mounted without buttons so the header still drags the window (#6917). */}
             {appService?.hasWindowBar && (
               <WindowButtons

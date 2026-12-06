@@ -8,7 +8,7 @@ import { MdChevronRight } from 'react-icons/md';
 import { useState, useRef, useEffect, Suspense, useCallback } from 'react';
 import { ReadonlyURLSearchParams, useSearchParams } from 'next/navigation';
 
-import { Book, BooksGroup, type LibrarySearchConfig } from '@/types/book';
+import { Book, BooksGroup, type LibrarySearchConfig, type SelectAllScope } from '@/types/book';
 import { AppService, DeleteAction } from '@/types/system';
 import {
   buildBookLookupIndex,
@@ -288,6 +288,11 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [isSelectAll, setIsSelectAll] = useState(false);
   const [isSelectNone, setIsSelectNone] = useState(false);
+  const [selectAllRequest, setSelectAllRequest] = useState<{
+    id: number;
+    scope: SelectAllScope;
+  } | null>(null);
+  const selectAllRequestIdRef = useRef(0);
   const [librarySearchQuery, setLibrarySearchQuery] = useState(searchParams?.get('q') ?? '');
   const pendingLibrarySearchQueryRef = useRef<string | null>(null);
   const [librarySearchProgress, setLibrarySearchProgress] = useState<number | null>(null);
@@ -1944,14 +1949,21 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
     updateLibrarySearchUrl(librarySearchTargetRef.current, config);
   };
 
-  const handleSelectAll = () => {
+  const handleSelectAll = (scope?: SelectAllScope) => {
     setIsSelectAll(true);
     setIsSelectNone(false);
+    setSelectAllRequest({
+      id: ++selectAllRequestIdRef.current,
+      scope: scope ?? { type: 'library' },
+    });
   };
 
   const handleDeselectAll = () => {
     setIsSelectNone(true);
     setIsSelectAll(false);
+    // `isSelectNone` may already be set from an earlier deselect, in which case
+    // the flags don't change and the bookshelf would not clear the selection.
+    useLibraryStore.getState().setSelectedBooks([]);
   };
 
   const handleShowDetailsBook = (book: Book) => {
@@ -1995,7 +2007,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
       >
         <LibraryHeader
           isSelectMode={isSelectMode}
-          isSelectAll={isSelectAll}
           onPullLibrary={pullLibrary}
           onImportBooksFromFiles={handleImportBooksFromFiles}
           onImportPastedText={() => setShowImportPastedText(true)}
@@ -2106,6 +2117,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
               isSelectMode={isSelectMode}
               isSelectAll={isSelectAll}
               isSelectNone={isSelectNone}
+              selectAllRequest={selectAllRequest}
               onScrollerRef={handleScrollerRef}
               handleImportBooks={setImportMenuAnchor}
               handleBookUpload={handleBookUpload}

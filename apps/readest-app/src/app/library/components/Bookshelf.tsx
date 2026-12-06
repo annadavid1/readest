@@ -7,7 +7,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PiPlus } from 'react-icons/pi';
 import { useOverlayScrollbars } from 'overlayscrollbars-react';
 import 'overlayscrollbars/overlayscrollbars.css';
-import { Book, BooksGroup, type LibrarySearchConfig, ReadingStatus } from '@/types/book';
+import {
+  Book,
+  BooksGroup,
+  type LibrarySearchConfig,
+  ReadingStatus,
+  type SelectAllScope,
+  type SelectTargets,
+} from '@/types/book';
 import { LibraryGroupByType, LibrarySortByType, LibraryViewModeType } from '@/types/settings';
 import { useEnv } from '@/context/EnvContext';
 import { useThemeStore } from '@/store/themeStore';
@@ -63,7 +70,7 @@ import {
 } from '@/services/bookshelves/ordering';
 import { presentBookshelf } from '@/services/bookshelves/presentation';
 import type { BookshelfDefinition } from '@/types/bookshelf';
-import { resolveBookshelfLayout } from '@/services/bookshelves/definitions';
+import { bookshelfName, resolveBookshelfLayout } from '@/services/bookshelves/definitions';
 import BookshelfStream, { type ShelfSection } from './BookshelfStream';
 import { eventDispatcher } from '@/utils/event';
 import { getLocalBookFilename } from '@/utils/book';
@@ -100,6 +107,10 @@ interface BookshelfProps {
   isSelectMode: boolean;
   isSelectAll: boolean;
   isSelectNone: boolean;
+  selectAllRequest?: {
+    id: number;
+    scope: SelectAllScope;
+  } | null;
   onScrollerRef: (el: HTMLDivElement | null) => void;
   handleImportBooks: (anchor: HTMLElement) => void;
   handleBookDownload: (
@@ -128,6 +139,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   isSelectMode,
   isSelectAll,
   isSelectNone,
+  selectAllRequest,
   onScrollerRef,
   handleImportBooks,
   handleBookUpload,
@@ -228,13 +240,14 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   // Bumped by each deletion run and by Cancel; a run stops once it is stale.
   const deletionRunRef = useRef(0);
   const selectAllAppliedRef = useRef(false);
+  const lastAppliedSelectAllRequestIdRef = useRef<number | null>(null);
   const isImportingBook = useRef(false);
   const parentAfterMove = useRef<{ groupId: string; parent: string } | null>(null);
   const iconSize15 = useResponsiveSize(15);
   const autofocusRef = useAutoFocus<HTMLDivElement>();
   useSpatialNavigation(autofocusRef);
 
-  const { setCurrentBookshelf, setLibrary, updateBooks } = useLibraryStore();
+  const { setCurrentBookshelf, setSelectTargets, setLibrary, updateBooks } = useLibraryStore();
   const { setSelectedBooks, getSelectedBooks, toggleSelectedBook } = useLibraryStore();
   // The raw Set from the store: its identity only changes when the selection
   // does, so memos keyed on it stay stable across unrelated re-renders
@@ -471,6 +484,30 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   useEffect(() => {
     setCurrentBookshelf(currentShelfBooks);
   }, [currentShelfBooks, setCurrentBookshelf]);
+
+  // Search results and shelf-less group links are rendered under a stand-in
+  // Default shelf, so they name no shelf or group that could be selected.
+  const selectTargets = useMemo<SelectTargets>(() => {
+    const shown = queryTerm || unscopedGroup ? [] : sections;
+    return {
+      shelves: shown.map(({ definition }) => ({
+        id: definition.id,
+        name: definition.name || _(bookshelfName(definition)),
+      })),
+      groups: shown.flatMap(({ definition, items }) =>
+        items
+          .filter((item): item is BooksGroup => 'books' in item)
+          .map((group) => ({
+            id: group.id,
+            shelfId: definition.id,
+            name: group.localized ? _(group.displayName) : group.displayName,
+          })),
+      ),
+    };
+  }, [sections, queryTerm, unscopedGroup, _]);
+  useEffect(() => {
+    setSelectTargets(selectTargets);
+  }, [selectTargets, setSelectTargets]);
 
   const toggleSelection = useCallback(
     (id: string, group?: BooksGroup) => {
@@ -816,16 +853,44 @@ const Bookshelf: React.FC<BookshelfProps> = ({
     if (isSelectMode) {
       setShowSelectModeActions(true);
       if (isSelectAll) {
-        // `isSelectAll` stays latched until select mode or navigation clears
-        // it, so applying it again whenever the shelves recompute would undo
-        // the user's manual unticks. Honour each request once.
-        if (!selectAllAppliedRef.current) {
+        if (selectAllRequest && lastAppliedSelectAllRequestIdRef.current !== selectAllRequest.id) {
+          const { scope } = selectAllRequest;
+          let books: Book[];
+
+          if (scope.type === 'library') {
+            books = currentShelfBooks;
+          } else if (scope.type === 'shelf') {
+            books = results.find((result) => result.definition.id === scope.shelfId)?.books ?? [];
+          } else {
+            const targetShelfId = scope.shelfId ?? activeShelfId;
+            const shelf = results.find((result) => result.definition.id === targetShelfId);
+            const shelfDefinition = definitions.find(
+              (definition) => definition.id === targetShelfId,
+            );
+            if (!shelf || !shelfDefinition) {
+              books = [];
+            } else {
+              const shelfGroupBy = resolveBookshelfGroupBy(shelfDefinition, globalGroupBy);
+              const groupName =
+                shelfGroupBy === LibraryGroupByType.Group ? getGroupName(scope.groupId) : undefined;
+              books = resolveCurrentShelfBooks(shelf.books, shelfGroupBy, scope.groupId, groupName);
+            }
+          }
+
+          lastAppliedSelectAllRequestIdRef.current = selectAllRequest.id;
+          selectAllAppliedRef.current = true;
+          setSelectedBooks([...new Set(books.map((book) => book.hash))]);
+          return;
+        }
+        // Keep the existing default behavior for callers that only set the
+        // original boolean flag and do not provide a scoped request.
+        if (!selectAllRequest && !selectAllAppliedRef.current) {
           selectAllAppliedRef.current = true;
           setSelectedBooks(currentShelfBooks.map((book) => book.hash));
+          return;
         }
-        return;
       }
-      selectAllAppliedRef.current = false;
+      if (!isSelectAll) selectAllAppliedRef.current = false;
       if (isSelectNone) {
         setSelectedBooks([]);
       }
@@ -835,7 +900,19 @@ const Bookshelf: React.FC<BookshelfProps> = ({
       setShowSelectModeActions(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isSelectMode, isSelectAll, isSelectNone, currentShelfBooks]);
+  }, [
+    isSelectMode,
+    isSelectAll,
+    isSelectNone,
+    selectAllRequest,
+    currentShelfBooks,
+    results,
+    definitions,
+    activeShelfId,
+    globalGroupBy,
+    getGroupName,
+    setSelectedBooks,
+  ]);
 
   useEffect(() => {
     eventDispatcher.on('delete-books', handleDeleteBooksIntent);
