@@ -67,11 +67,10 @@ describe('LibraryHeader select all', () => {
     expect(onSelectAll).toHaveBeenCalledWith();
   });
 
-  it('offers Deselect only while every book in view is selected', () => {
+  it('offers Deselect while anything is selected', () => {
     const { onDeselectAll } = renderHeader();
-    act(() => useLibraryStore.getState().setSelectedBooks(['a']));
     expect(screen.queryByRole('button', { name: 'Deselect' })).toBeNull();
-    act(() => useLibraryStore.getState().setSelectedBooks(['a', 'b']));
+    act(() => useLibraryStore.getState().setSelectedBooks(['a']));
     fireEvent.click(screen.getByRole('button', { name: 'Deselect' }));
     expect(onDeselectAll).toHaveBeenCalledOnce();
   });

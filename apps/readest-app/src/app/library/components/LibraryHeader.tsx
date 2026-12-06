@@ -79,10 +79,8 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
   const { appService } = useEnv();
   const { systemUIVisible, statusBarHeight } = useThemeStore();
   const { currentBookshelf, selectedBooks } = useLibraryStore();
-  // Derived from the selection itself, so unticking a book or picking a subset
-  // from the options menu brings "Select All" back.
-  const isAllSelected =
-    currentBookshelf.length > 0 && currentBookshelf.every((book) => selectedBooks.has(book.hash));
+  // Any selection, from a tick, a shelf or a group, turns the button into Deselect.
+  const hasSelection = selectedBooks.size > 0;
 
   const headerRef = useRef<HTMLDivElement>(null);
   const { isTrafficLightVisible } = useTrafficLight(headerRef);
@@ -408,12 +406,12 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
           <div className='flex h-full items-center gap-1'>
             <button
               type='button'
-              onClick={isAllSelected ? onDeselectAll : () => onSelectAll()}
+              onClick={hasSelection ? onDeselectAll : () => onSelectAll()}
               className='btn btn-ghost text-base-content/85 h-8 min-h-8 w-[72px] p-0 sm:w-[80px]'
-              aria-label={isAllSelected ? _('Deselect') : _('Select All')}
+              aria-label={hasSelection ? _('Deselect') : _('Select All')}
             >
               <span className='truncate whitespace-nowrap font-sans text-base font-normal sm:text-sm'>
-                {isAllSelected ? _('Deselect') : _('Select All')}
+                {hasSelection ? _('Deselect') : _('Select All')}
               </span>
             </button>
             <Dropdown
